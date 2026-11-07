@@ -59,7 +59,7 @@
 
 - [ ] `[UNIVERSAL]` **`outputSchema` declared on structured tools** — tools returning lists, status objects, or metadata have `outputSchema` defined.
 - [ ] * `[UNIVERSAL]` **`structuredContent` returned on every successful call** — if `outputSchema` is declared, `structuredContent` MUST be present every time, not conditionally.
-- [ ] `[UNIVERSAL]` **Text `content` present alongside `structuredContent`** — backwards-compat for older clients. Text is a human-readable summary of the same data, not a repeat of the raw JSON.
+- [ ] `[CONDITIONAL]` **Text duplication justified** — when structured results also have a text copy, a concrete client need explains it; otherwise consider `structuredContent` alone.
 
 ---
 
@@ -79,7 +79,7 @@
 - [ ] `[UNIVERSAL]` **Pagination tokens are opaque** — tokens encode enough state to reproduce the next page; agents don't need to parse them.
 - [ ] `[UNIVERSAL]` **Pagination token validated on next call** — mismatch (wrong dialog, wrong context) returns explicit error, not silent wrong results.
 - [ ] `[UNIVERSAL]` **Empty results distinguished from errors** — "no results" and "search failed" are different responses.
-- [ ] `[OPINIONATED]` **Tabular text output is compact** — text `content` does not repeat large JSON; use compact tables/CSV previews while preserving required `structuredContent`. *Skip when:* server has no tabular tools (only free-form summaries, confirmations, or single-object responses).
+- [ ] `[OPINIONATED]` **Response size and repetition reviewed** — check actual SDK output for unnecessary formatting and repeated fields; consider compact tabular representations for long homogeneous series while preserving meaning and agent readability.
 
 ---
 

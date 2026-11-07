@@ -144,7 +144,7 @@ of stuffing it into every tool description.
 
 <!-- canonical owner: "outputSchema → structuredContent" -->
 
-**Default to structured output.** When a tool returns machine-parseable data (a list of entities, a status object, metadata), declare an `outputSchema` on the tool and return `structuredContent` alongside the text.
+**Default to structured output.** When a tool returns machine-parseable data (a list of entities, a status object, metadata), declare an `outputSchema` on the tool and return conforming `structuredContent`.
 
 Agents can validate against the schema, extract fields reliably without parsing, and clients can render typed data directly. Text-only puts parsing burden on the agent and introduces brittleness.
 
@@ -158,14 +158,17 @@ Agents can validate against the schema, extract fields reliably without parsing,
 - Error messages and confirmations
 - Content the agent reads but doesn't structurally process
 
-**Contract:** declaring `outputSchema` makes `structuredContent` MUST on every successful call. Spec also marks the text `content` block SHOULD; **treat it as MUST in your code** — older clients and some SDK versions only read the text path. Including both is the safe default.
+When designing tool responses, consider payload size: compact JSON without indentation or
+extra line breaks is usually a useful default. Check SDK serialization settings and reduce
+structural repetition; for example, long homogeneous series can provide column names once,
+followed by rows of values. Choose representations that remain understandable to agents and
+preserve values, units, missing-data reasons, and other essential explanations.
 
-**Token economy for tabular data:** don't repeat large JSON blobs in the text `content`. For
-read-only tabular results, make `content` a compact preview such as CSV or a short table, while
-keeping the full machine-readable data in `structuredContent` when an `outputSchema` is declared.
-If a tool needs a text export mode, use a small enum such as `response_format: "compact" | "json"`
-or `response_format: "csv" | "json"` and document which formats are intended for humans versus
-programmatic extraction. Never omit required `structuredContent` just to save tokens.
+For tools intended to return structured data, prefer `structuredContent` conforming to the
+declared `outputSchema`, without an additional text copy where supported by the clients in
+use. Measure the actual MCP response before and after optimization and check that agents
+still extract the required facts correctly: reducing size is useful when it preserves both
+information and usability.
 
 ### Full example
 
