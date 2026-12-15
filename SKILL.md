@@ -15,6 +15,13 @@ description: >-
 
 SDK setup, scaffolding, language idioms → [`mcp-builder`](https://github.com/anthropics/skills/tree/main/skills/mcp-builder).
 
+For substantial server design or audit work, use the
+[independent workflow](references/independent-workflow.md) within this skill's
+scope. Examine tool contracts, security boundaries, and client compatibility
+against evidence. Accept findings or designs only when their applicable protocol
+requirements and user-facing behavior are checked. Ordinary explanations, lookups,
+and small edits need no team.
+
 ## Scope Tags
 
 This skill intentionally mixes universal MCP guidance with narrower production recipes. Treat
