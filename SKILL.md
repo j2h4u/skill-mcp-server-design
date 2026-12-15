@@ -15,12 +15,11 @@ description: >-
 
 SDK setup, scaffolding, language idioms → [`mcp-builder`](https://github.com/anthropics/skills/tree/main/skills/mcp-builder).
 
-For substantial server design or audit work, use the
-[independent workflow](references/independent-workflow.md) within this skill's
-scope. Examine tool contracts, security boundaries, and client compatibility
-against evidence. Accept findings or designs only when their applicable protocol
-requirements and user-facing behavior are checked. Ordinary explanations, lookups,
-and small edits need no team.
+Use the [independent workflow](references/independent-workflow.md) when designing
+or auditing how tools divide responsibilities, what callers may do, or which
+client contracts must be preserved. Check the design against protocol requirements
+and real client scenarios. Work solo on lookups and wording or formatting edits
+that preserve the contract.
 
 ## Scope Tags
 
