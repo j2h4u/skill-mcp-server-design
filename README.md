@@ -4,7 +4,7 @@ Guidance for designing and auditing MCP servers that work well when driven by
 agents. It focuses on the agent-facing surface: tools around user intent,
 transport and authentication boundaries, client behavior, feedback, and audits.
 
-## What it covers
+## What it does
 
 [SKILL.md](SKILL.md) is the routing entrypoint. The references cover
 [tool design](references/tool-design.md), [agent UX](references/agent-ux.md),
