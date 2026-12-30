@@ -6,6 +6,7 @@
 - **One server, one job**, stated in one sentence.
 - **Expose the 20%** of the API that serves most real requests.
 - * `[ours]` **More than 10 primary tools is a signal, not a cap.** Justify the 11th in one sentence; if two justifications collapse into one, merge. Reasonable exceptions: prefixed domains with at most 10 each, sets limited by authorization, or measured selection accuracy. Basis: GitHub Copilot went from 40 to 13 tools with +2–5 pp success ([Nov 2025](https://github.blog/ai-and-ml/github-copilot/how-were-making-github-copilot-smarter-with-fewer-tools/)).
+- **Deferred loading changes the cost, not the confusion.** Clients with tool search load definitions on demand, so findability matters more than count: a distinct name, the user's own words at the start of the description, no near-duplicates. Anthropic suggests it from 10 tools or 10K tokens of definitions; MCP guidance, from 1–5% of the context window ([Anthropic](https://www.anthropic.com/engineering/advanced-tool-use), [MCP](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices), read 2026-12-30). Relax the 10-tool signal only if every target client [defers loading](clients.md).
 - **Secondary tools** (diagnostics, a polling tool, `submit_feedback`) do not count toward the 10, but still appear in `tools/list` and cost context.
 - **Split** when modes differ in trigger, in read vs write, or in result shape. **Merge** when a parameter only filters the same operation.
 - **Primitive.** Acts, computes, or needs arguments → tool. Read-only state with a stable address → [resource](#resources-and-prompts). A workflow the user starts by name → prompt.
@@ -40,7 +41,7 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 
 ## Results
 
-- Declare `outputSchema` for data an agent will extract from. Plain text suits narratives and confirmations.
+- Declare `outputSchema` for data an agent will extract from. Clients that call tools from code turn it into return types; without it the script guesses. Such scripts loop and run calls in parallel, so reads must stand up to that, with the same shape on every call. Plain text suits narratives and confirmations.
 - * `[spec]` With `outputSchema`, every successful call returns conforming `structuredContent`. Any JSON value is allowed, not only an object. The spec draft exempts `isError` results explicitly.
 - `[ours]` **`structuredContent` only, `content: []`.** Agents work better with structure, and a text copy is paid for twice. This deviates from a `[spec]` SHOULD (repeat the JSON in a text block), so record it. Add text only for a target client that a probe shows to hide `structuredContent` from the model. Never put a fact only in the text beside it: [some clients](clients.md) drop that text.
 - **Measure the actual response.** Compact JSON; for long uniform series, column names once and then rows. Keep units, values and missing-data reasons, and confirm agents still extract the facts.
