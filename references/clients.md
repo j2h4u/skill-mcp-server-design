@@ -4,7 +4,7 @@ Dated evidence, not protocol guarantees. Each entry states when and how it was e
 
 **Safe default across clients:** tools, `isError` and tool descriptions. Everything else needs a fallback. Send state through tool results.
 
-"Probe" below means a stdio test server with a unique code in each channel, checked against its request log.
+"Probe" below means a run of [client_probe.py](#probe).
 
 | Reaches the model? | ChatGPT | Claude connector | Claude Code | Codex | Hermes |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Dated evidence, not protocol guarantees. Each entry states when and how it was e
 | Resources | **no** | yes | yes | yes | through extra tools |
 | `structuredContent` with empty `content` | documented | not checked | yes | yes | yes |
 | Both, with different facts | not checked | not checked | **`structuredContent` only** | both | both |
-| New tool list without user action | **no** | new chat | on notification | not checked | on notification |
+| New tool list without user action | **no** | new chat | on notification | **not in the same session** | on notification |
 
 ## ChatGPT
 
@@ -46,7 +46,7 @@ Basis: probe of v2.1.358 in `-p` mode, 2026-12-30, marked (probe); otherwise [do
 - **Results:** text over 50,000 characters goes to a file. A tool raises this with `_meta["anthropic/maxResultSizeChars"]`, up to 500,000. The user controls `MAX_MCP_OUTPUT_TOKENS`.
 - **Timeouts belong to the client.** Per call about 28 h by default (`MCP_TOOL_TIMEOUT` or per-server `timeout`). Idle without progress: 30 min on stdio, 5 min on HTTP. Calls over 2 min move to the background in the main conversation.
 - **Tasks:** v2.1.304 or later on 2026-07-28. The declaration differs between requests: `-p` tool calls omitted it while other requests carried it (probe).
-- **Notifications:** opens `subscriptions/listen` for `toolsListChanged` (probe). Interactive sessions refresh tools, prompts and resources; `-p` and the Agent SDK refresh only tools.
+- **Notifications:** opens `subscriptions/listen` for `toolsListChanged`, and the model could call a tool added mid-session (probe, stdio and HTTP). Interactive sessions refresh tools, prompts and resources; `-p` and the Agent SDK refresh only tools.
 - **Elicitation:** form and URL modes declared (probe); shown in interactive sessions. **Prompts** are slash commands.
 - **`title`:** not shown in tool calls as of v2.1.148 (2026-05-22).
 - **Events:** experimental, not for claude.ai connectors.
@@ -59,8 +59,8 @@ Basis: probe of CLI 0.180.0 in `exec` mode, 2026-12-30, marked (probe); [documen
 - **Instructions:** about 6,000 characters arrived uncut (probe). The model located them in each tool's description, so long instructions may be paid for once per tool.
 - **Results:** the model sees `content` and `structuredContent` (probe). A full text copy is paid for twice.
 - **Resources:** `list_mcp_resources` and `read_mcp_resource` tools; follows a `resource_link` (probe).
-- **Declared:** elicitation in form and URL modes. **Not declared:** Tasks. It did not open `subscriptions/listen` (probe).
-- **Timeout:** 60 s per call by default, the shortest documented here; `tool_timeout_sec` changes it (docs).
+- **Declared:** elicitation in form and URL modes. **Not declared:** Tasks. It did not open `subscriptions/listen`, and a tool added mid-session stayed unavailable (probe).
+- **Timeout:** 300 s per call by default in the v0.180.0 source; a 75 s call completed (probe). The docs still say 60 s. `tool_timeout_sec` changes it.
 
 ## Hermes Agent
 
@@ -90,4 +90,15 @@ No recorded facts. Read the client's MCP documentation, then probe.
 
 ## Probe
 
-Ask a neutral question in a new conversation, without naming the feature. Compare the answer with the server log. A model's own account of its capabilities is not evidence.
+Clients support current standards in fragments, and their docs lag. When a design decision depends on client behavior and this file has no recent entry, test the client instead of guessing.
+
+[`client_probe.py`](../scripts/client_probe.py) puts a random code in every channel and logs every request. A log line proves what the client did; a code in the answer proves what the model saw. The model's own account of its capabilities proves nothing.
+
+1. **Attach it for one run**, without editing the client's saved configuration: `claude -p --strict-mcp-config --mcp-config FILE …`, `codex exec -c 'mcp_servers={…}' …`. Use a fresh conversation and forbid local files and shell, or the agent can read the log.
+2. **Ask** for every tool except `get_slow`, the note, what the report points to, then `unlock` and the tool it adds, and all marks from the guidance and descriptions. Ask for exact codes and for what could not be obtained.
+3. **Compare** the answer with the `CODES` line, then read the log for protocol version, declared capabilities, subscriptions and `resources/read`.
+4. **Repeat what matters:** `--legacy` for the old handshake, `get_slow` for timeouts, a prompt that does not name the feature to see whether the model finds it unaided.
+5. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. The random path is the only guard and the server holds nothing private, so forward that port alone and close the tunnel afterwards. Get the user's approval first.
+6. **Record** the date, client version, run mode and basis here.
+
+Not covered: elicitation, Tasks, Events and OAuth. The log shows whether the client declares the first two; test the behavior on your own server.

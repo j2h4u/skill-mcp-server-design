@@ -63,7 +63,7 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 
 ## Long operations
 
-Choose by p95 duration, not the best case. `[ours]` The 20 s limit leaves a margin under the shortest documented client default, 60 s.
+Choose by p95 duration, not the best case. `[ours]` The 20 s limit is about people and agents waiting, not a client cutoff: known defaults are [240 s or more](clients.md).
 
 | p95 | Pattern |
 |---|---|

@@ -46,7 +46,7 @@ Support older revisions only for clients you actually target.
 ## Design
 
 1. **Goals → surface.** Take real user requests. Name the target clients. Apply [tool-design.md](references/tool-design.md).
-2. **Clients → constraints.** Design for what every target client supports, from [clients.md](references/clients.md). Record each fallback.
+2. **Clients → constraints.** Design for what every target client supports, from [clients.md](references/clients.md). No recent entry for a behavior you depend on → [probe the client](references/clients.md#probe). Record each fallback.
 3. **Boundary → deployment.** Transport and topology from [deployment.md](references/deployment.md); threats from [security-threats.md](references/security-threats.md).
 4. **Behavior → evidence.** Instructions, agent trials and feedback from [agent-ux.md](references/agent-ux.md); usage records from [observability.md](references/observability.md).
 

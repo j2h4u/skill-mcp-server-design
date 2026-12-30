@@ -19,6 +19,9 @@ knows. It spells out only decisions, required results, recent protocol changes
 and findings from real servers. An audit walks every rule in the references, so
 there is no separate checklist.
 
+[client_probe.py](scripts/client_probe.py) is a small test server that shows what an
+MCP client really does and what reaches its model.
+
 This is design guidance, not an SDK guide. Rules marked `[ours]` are opinions;
 weigh them against your server.
 
