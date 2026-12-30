@@ -6,18 +6,21 @@ transport and authentication boundaries, client behavior, feedback, and audits.
 
 ## What it does
 
-[SKILL.md](SKILL.md) is the routing entrypoint. The references cover
+[SKILL.md](SKILL.md) holds the design and audit steps and the protocol changes
+that models often remember wrongly. The references cover
 [tool design](references/tool-design.md), [agent UX](references/agent-ux.md),
-[security](references/security-threats.md), [client behavior](references/clients.md),
-[observability](references/observability.md), and an
-[audit checklist](references/audit-checklist.md). Additional references discuss
-daemon architecture and gateway aggregation; examples contain concrete wire
-shapes.
+[transport and deployment](references/deployment.md),
+[security](references/security-threats.md),
+[observability](references/observability.md) and dated
+[client facts](references/clients.md).
 
-This is design guidance rather than a codebase architecture or SDK scaffolding
-guide. Use the relevant MCP libraries for protocol mechanics and evaluate
-opinionated recommendations in the context of your server. The checklist
-separates general guidance from conditional patterns and stack-specific advice.
+The text uses semantic anchors: short names for ideas a capable model already
+knows. It spells out only decisions, required results, recent protocol changes
+and findings from real servers. An audit walks every rule in the references, so
+there is no separate checklist.
+
+This is design guidance, not an SDK guide. Rules marked `[ours]` are opinions;
+weigh them against your server.
 
 ## Install
 
