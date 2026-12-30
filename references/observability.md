@@ -12,6 +12,14 @@ The log answers three questions: which tools are dead, which are hot, which conf
 - **Storage:** JSONL when there is no database; a separate table when there is one; existing OpenTelemetry or Loki only if already operated. Bound retention, but keep at least the 30 days the dead-tool review needs.
 - * On stdio, `stdout` carries JSON-RPC only. Diagnostics go to `stderr`, call events to a file the server owns. The daemon pattern [reverses the `stderr` rule](deployment.md#daemon-and-on-demand-server).
 
+## Health
+
+- A plain HTTP `/health` inside the server process, checked with `curl` or `wget`. Do not start an interpreter or an MCP client for every check.
+- * **Listening is not healthy.** Report whether the server can do its job. One of ours stayed "healthy" after it had stopped serving.
+- Distinguish broken process, unavailable upstream, and stale or refreshing data. Restart only for the first. Planned work such as a daily sync is not a failure.
+- Cache checks that reach upstream (ours: 240 s).
+- Behind an edge the health path is not public.
+
 ## Review
 
 `[ours]` Make these reports runnable, and act on them.

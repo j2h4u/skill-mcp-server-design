@@ -17,6 +17,8 @@
 - **Dark room: does it work blind?** Real user task, server connected, no briefing. The agent must not ask about the server, and reports friction as it happens plus a closing summary. Run after every significant surface change. Look for calls to tools that do not exist, misread fields, stalls after errors, several calls where one should do, and missing capabilities.
 - **Agent CustDev: does the design match the agent's thinking?** No task; at least two different models review the catalogue. Is each tool's purpose and moment obvious? Which two would you confuse? Which parameters make you stop? What is missing? The same point from two models is a real issue. Run once before the surface stabilizes and after a redesign.
 
+For repeatable measurement across versions use [agent evaluation](verification.md#agent-evaluation).
+
 ## `submit_feedback`
 
 `[ours]` Use only when a maintainer reads the queue. Skip for short-lived or adversarial deployments: stored feedback is an injection path into later sessions.

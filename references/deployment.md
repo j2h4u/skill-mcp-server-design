@@ -48,6 +48,7 @@ Merges servers behind one endpoint. Choose it only when a client can hold a sing
 
 Only for a resource too expensive to recreate per request: a persistent connection, a loaded model. The daemon owns the resource and a Unix socket; the client starts a disposable stdio adapter.
 
+- Ship the daemon and adapter together. The daemon rejects unknown request fields instead of ignoring them.
 - Remove a stale socket before `bind()`.
 - The adapter reads stdin until the client closes it.
 - Adapter crash leaves the daemon alive. Daemon failure gives one actionable error per call, never a raw socket exception.

@@ -11,7 +11,8 @@ that models often remember wrongly. The references cover
 [tool design](references/tool-design.md), [agent UX](references/agent-ux.md),
 [transport and deployment](references/deployment.md),
 [security](references/security-threats.md),
-[observability](references/observability.md) and dated
+[observability](references/observability.md),
+[verification](references/verification.md) and dated
 [client facts](references/clients.md).
 
 The text uses semantic anchors: short names for ideas a capable model already

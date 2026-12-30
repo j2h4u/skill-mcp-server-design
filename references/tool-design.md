@@ -91,4 +91,5 @@ Choose by p95 duration, not the best case. `[ours]` The 20 s limit is about peop
 - Return tools in a stable order: clients cache prompts by it.
 - Declare `listChanged` only if the server will really send it. Send it on listening streams that asked for it.
 - Never depend on delivery. A tool a workflow needs is registered from the start.
+- * Diff the [surface snapshot](verification.md#surface-snapshot) before every release and dependency update.
 - * For published servers, any change to name, schema, annotation or description is a surface change: at least a minor version, never a patch, and a major one for renames and removals; put it in the changelog; never make it silent. Clients treat silent changes as a rug pull.

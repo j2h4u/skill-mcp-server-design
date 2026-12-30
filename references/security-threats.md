@@ -52,5 +52,5 @@ Two MCP-specific facts drive the rest. Tool results may contain instructions for
 ## Supply chain
 
 - Lockfile committed; dependency audit gates CI.
-- Published servers: provenance (npm provenance, PyPI Trusted Publishing, Sigstore), a security contact, and advisories naming the first fixed version. Surface changes: [tool-design.md](tool-design.md#changing-the-tool-list).
+- Published servers: provenance (npm provenance, PyPI Trusted Publishing, Sigstore), a security contact, and advisories naming the first fixed version. Surface changes: [verification.md](verification.md#surface-snapshot).
 - Log authentication failures, rate-limit hits and allow-list denials.
