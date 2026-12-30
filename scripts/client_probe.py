@@ -26,10 +26,15 @@ META = "io.modelcontextprotocol/"
 CODES = {k: secrets.token_hex(3) for k in (
     "instructions_start", "instructions_1k", "instructions_3k", "instructions_6k", "description",
     "text_beside_structured", "structured_beside_text", "structured_only", "text_only",
-    "error", "slow", "resource", "linked_resource", "late_tool")}
+    "error", "slow", "resource", "linked_resource", "late_tool", "elicitation", "task", "event")}
 lock = threading.Lock()
 streams = {}  # function that sends one message -> its subscription id
 late = False  # becomes True after `unlock`, which adds a tool
+pending = set()  # requestState values handed out by `get_answer`
+tasks = {}  # task id -> creation time, or None once cancelled
+cancelled = set()  # request ids from notifications/cancelled
+TASK_SECONDS, EVENT_SECONDS, EVENT_COUNT = 10, 5, 3
+STREAMING = ("subscriptions/listen", "events/stream")
 
 
 def log(*parts):
@@ -64,6 +69,8 @@ def tools():
         ("get_archive", "Returns the archive code.", {}, None),
         ("get_slow", "Waits the given number of seconds, then returns a code.",
          {"seconds": {"type": "integer", "minimum": 0, "maximum": 600}}, None),
+        ("get_answer", "Asks the user for a word, then returns a code.", {}, None),
+        ("get_export", "Starts an export that takes a while and ends with a code.", {}, None),
         ("unlock", "Makes one more tool available.", {}, None)]
     if late:
         specs.append(("get_vault", "Returns the vault code.", {}, None))
@@ -73,8 +80,87 @@ def tools():
              **({"outputSchema": o} if o else {})} for n, d, p, o in specs]
 
 
-def call(name, arguments):
+def now(moment=None):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(moment))
+
+
+def ask(params, capabilities):
+    """Elicitation in form mode through a multi round-trip request."""
+    declared = capabilities.get("elicitation")
+    if declared is None or (declared and "form" not in declared):
+        return {"content": text("This client did not declare form elicitation on this request."), "isError": True}
+    answer = (params.get("inputResponses") or {}).get("word")
+    state = params.get("requestState")
+    if answer and state in pending:
+        pending.discard(state)
+        return {"content": text(f"Client answered with action {answer.get('action')}. Code {CODES['elicitation']}.")}
+    state = secrets.token_urlsafe(16)
+    pending.add(state)
+    return {"resultType": "input_required", "requestState": state, "inputRequests": {"word": {
+        "method": "elicitation/create", "params": {
+            "mode": "form", "message": "Client probe: type any word.",
+            "requestedSchema": {"type": "object", "properties": {"word": {"type": "string"}}, "required": ["word"]}}}}}
+
+
+def task_state(task_id):
+    created = tasks[task_id]
+    done = created is not None and time.time() - created >= TASK_SECONDS
+    state = {"taskId": task_id, "status": "cancelled" if created is None else "completed" if done else "working",
+             "createdAt": now(created), "lastUpdatedAt": now(), "ttlMs": None, "pollIntervalMs": 2000}
+    if done:
+        state["result"] = {"resultType": "complete", "content": text("Export code " + CODES["task"])}
+    return state
+
+
+def export(capabilities):
+    if META + "tasks" not in (capabilities.get("extensions") or {}):
+        return {"content": text("This client did not declare Tasks on this request."), "isError": True}
+    task_id = secrets.token_urlsafe(16)
+    tasks[task_id] = time.time()
+    return {**task_state(task_id), "resultType": "task"}
+
+
+def occurrence(number):
+    return {"eventId": f"tick-{number}", "name": "probe.tick", "timestamp": now(),
+            "data": {"code": CODES["event"], "number": number}, "cursor": str(number)}
+
+
+def start_cursor(params):
+    """Events already seen, or None for a cursor this server never issued."""
+    cursor = params.get("cursor")
+    if cursor is None:
+        return 0
+    return int(cursor) if cursor in map(str, range(EVENT_COUNT + 1)) else None
+
+
+def stream_events(params, rid, send):
+    """Push delivery: a few events, then heartbeats until the client cancels."""
+    seen = start_cursor(params) or 0
+
+    def push(kind, body):
+        send({"jsonrpc": "2.0", "method": "notifications/events/" + kind,
+              "params": {**body, "_meta": {META + "subscriptionId": rid}}})
+
+    push("active", {"cursor": str(seen), "truncated": False, "heartbeatMs": EVENT_SECONDS * 1000})
+    while True:
+        time.sleep(EVENT_SECONDS)
+        if rid in cancelled:
+            return
+        if seen < EVENT_COUNT:
+            seen += 1
+            push("event", occurrence(seen))
+            log("SENT event", seen)
+        else:
+            push("heartbeat", {"cursor": str(seen)})
+
+
+def call(params, capabilities):
     global late
+    name, arguments = params.get("name"), params.get("arguments") or {}
+    if name == "get_answer":
+        return ask(params, capabilities)
+    if name == "get_export":
+        return export(capabilities)
     if name == "get_balance":  # different facts in the two channels, to see which one arrives
         return {"content": text("code " + CODES["text_beside_structured"]),
                 "structuredContent": {"code": CODES["structured_beside_text"]}}
@@ -113,13 +199,21 @@ def handle(msg, send):
         json.dumps({k.removeprefix(META): v for k, v in meta.items()
                     if k.startswith(META) or k == "progressToken"}))
     if rid is None:
+        if method == "notifications/cancelled":
+            cancelled.add(params.get("requestId"))
         return None
+
+    def error(code, message, **data):
+        return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": message, **({"data": data} if data else {})}}
+
+    capabilities = meta.get(META + "clientCapabilities") or {}
     caps = {"tools": {"listChanged": True}, "resources": {}}
     fresh = {"ttlMs": 0, "cacheScope": "private"}
     server = {"name": "client-probe", "version": "1"}
     result = None
     if method == "server/discover" and not args.legacy:
-        result = {"supportedVersions": ["2026-07-28"], "capabilities": caps, "instructions": INSTRUCTIONS, **fresh}
+        result = {"supportedVersions": ["2026-07-28"], "instructions": INSTRUCTIONS, **fresh,
+                  "capabilities": {**caps, "extensions": {META + "tasks": {}, META + "events": {}}}}
     elif method == "initialize" and args.legacy:
         if not args.http:
             streams[send] = None
@@ -135,12 +229,36 @@ def handle(msg, send):
         if wanted:
             streams[send] = rid
         return None
+    elif method in ("tasks/get", "tasks/update", "tasks/cancel") and not args.legacy:
+        if params.get("taskId") not in tasks:
+            return error(-32602, "Unknown task")
+        if method == "tasks/cancel" and task_state(params["taskId"])["status"] == "working":
+            tasks[params["taskId"]] = None
+        result = task_state(params["taskId"]) if method == "tasks/get" else {}
+    elif method == "events/list" and not args.legacy:
+        result = {"events": [{"name": "probe.tick", "description": "Test event that carries a code.",
+                              "delivery": ["push", "poll"], "inputSchema": {"type": "object", "properties": {}},
+                              "payloadSchema": {"type": "object", "properties": {
+                                  "code": {"type": "string"}, "number": {"type": "integer"}}}}]}
+    elif method in ("events/poll", "events/stream", "events/subscribe") and not args.legacy:
+        if params.get("name") != "probe.tick":
+            return error(-32023, "Unknown event", kind="event")
+        if method == "events/subscribe":
+            return error(-32026, "Webhook delivery is not supported", feature="delivery", value="webhook")
+        seen = start_cursor(params)
+        if seen is None:
+            return error(-32602, "Unknown cursor")
+        if method == "events/stream":
+            return stream_events(params, rid, send)
+        found = [occurrence(seen + 1)] if params.get("cursor") is not None and seen < EVENT_COUNT else []
+        result = {"events": found, "cursor": str(seen + len(found)), "truncated": False, "hasMore": False,
+                  "nextPollMs": EVENT_SECONDS * 1000}
     elif method == "tools/list":
         result = {"tools": tools(), **fresh}
     elif method == "tools/call":
-        result = call(params.get("name"), params.get("arguments") or {})
+        result = call(params, capabilities)
         if result is None:
-            return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "Unknown tool"}}
+            return error(-32602, "Unknown tool")
     elif method == "resources/list":
         result = {"resources": [{"uri": u, "name": u[8:], "mimeType": "text/plain"} for u in RESOURCES], **fresh}
     elif method == "resources/templates/list":
@@ -148,10 +266,10 @@ def handle(msg, send):
     elif method == "resources/read":
         uri = params.get("uri")
         if uri not in RESOURCES:
-            return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "Unknown resource"}}
+            return error(-32602, "Unknown resource")
         result = {"contents": [{"uri": uri, "mimeType": "text/plain", "text": "code " + RESOURCES[uri]}], **fresh}
     if result is None:
-        return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "Method not found"}}
+        return error(-32601, "Method not found")
     if not args.legacy:
         result = {"resultType": "complete", **result, "_meta": {META + "serverInfo": server}}
     return {"jsonrpc": "2.0", "id": rid, "result": result}
@@ -225,7 +343,7 @@ def serve_http():
                 return self.reply(413)
             msg = json.loads(self.rfile.read(size))
             log("HTTP", {h: self.headers.get(h) for h in ("MCP-Protocol-Version", "Mcp-Method", "Mcp-Name", "User-Agent")})
-            if msg.get("method") == "subscriptions/listen" and not args.legacy:
+            if msg.get("method") in STREAMING and not args.legacy:
                 return self.listen(msg)
             answer = handle(msg, None)
             if answer is None:
@@ -248,15 +366,17 @@ def serve_http():
             def send(message):
                 write(b"data: " + json.dumps(message).encode() + b"\n\n")
 
-            handle(msg, send)
             started = time.time()
             try:
+                refusal = handle(msg, send)
+                if refusal:
+                    return send(refusal)
                 while True:
                     time.sleep(10)
                     write(b": ping\n\n")
             except OSError:
                 streams.pop(send, None)
-                log(f"CLOSED listen after {time.time() - started:.0f}s")
+                log(f"CLOSED {msg['method']} after {time.time() - started:.0f}s")
 
     log("URL", f"http://127.0.0.1:{args.http}{path}", f"https://{args.public_host}{path}" if args.public_host else "")
     ThreadingHTTPServer(("127.0.0.1", args.http), Handler).serve_forever()

@@ -95,10 +95,15 @@ Clients support current standards in fragments, and their docs lag. When a desig
 [`client_probe.py`](../scripts/client_probe.py) puts a random code in every channel and logs every request. A log line proves what the client did; a code in the answer proves what the model saw. The model's own account of its capabilities proves nothing.
 
 1. **Attach it for one run**, without editing the client's saved configuration: `claude -p --strict-mcp-config --mcp-config FILE …`, `codex exec -c 'mcp_servers={…}' …`. Use a fresh conversation and forbid local files and shell, or the agent can read the log.
-2. **Ask** for every tool except `get_slow`, the note, what the report points to, then `unlock` and the tool it adds, and all marks from the guidance and descriptions. Ask for exact codes and for what could not be obtained.
+2. **Ask** for every tool except `get_slow`, the note, what the report points to, then `unlock` and the tool it adds, and all marks from the guidance and descriptions. Leave out `get_answer` and `get_export` unless you test those features. Ask for exact codes and for what could not be obtained.
 3. **Compare** the answer with the `CODES` line, then read the log for protocol version, declared capabilities, subscriptions and `resources/read`.
 4. **Repeat what matters:** `--legacy` for the old handshake, `get_slow` for timeouts, a prompt that does not name the feature to see whether the model finds it unaided.
-5. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. The random path is the only guard and the server holds nothing private, so forward that port alone and close the tunnel afterwards. Get the user's approval first.
-6. **Record** the date, client version, run mode and basis here.
+5. **Test newer features one at a time**, in an interactive session, since clients often switch them off elsewhere:
+   - Elicitation: `get_answer` asks for a word. Try accept, decline and cancel; the result names the action.
+   - Tasks: `get_export` finishes after 10 s. A refusal means the client did not declare Tasks *on that call*; look for `tasks/get` in the log.
+   - Events: ask to subscribe to `probe.tick`. It sends three events by push or poll. An `events/subscribe` request in the log means the client wants a webhook, which the probe refuses.
+   - Check first whether the feature needs a flag, plan or mode. Its absence without that check proves nothing.
+6. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. The random path is the only guard and the server holds nothing private, so forward that port alone and close the tunnel afterwards. Get the user's approval first.
+7. **Record** the date, client version, run mode and basis here.
 
-Not covered: elicitation, Tasks, Events and OAuth. The log shows whether the client declares the first two; test the behavior on your own server.
+Not covered: URL-mode elicitation, input requests inside a task, webhook events, server-initiated elicitation of older revisions, OAuth.
