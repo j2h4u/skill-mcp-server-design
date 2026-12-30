@@ -7,7 +7,8 @@
 - `[ours]` One workflow per line with an ALL-CAPS label: `SEARCH THEN READ: search_messages finds hits; list_messages(anchor_message_id=…) reads context`.
 - `[ours]` Build at startup: add active limits and, on a single-principal server only, the connected account. Still start when that lookup fails.
 - * **Never the only copy of a critical rule.** Gateways may drop instructions and clients may cut them. Keep the rule recoverable from descriptions, schemas, errors or results.
-- Put the most important words first: clients truncate, and tool search relies on them.
+- When the server has resources, name their URIs and the fallback tool near the start: some models read a resource only when told it exists.
+- Put the most important words first, self-contained within 512 characters: clients truncate, and tool search relies on them.
 
 ## Agent trials
 

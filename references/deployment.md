@@ -26,6 +26,7 @@ Edge: TLS, OAuth, protected-resource metadata. Backend: domain tools, domain cre
 - * The edge allow-lists accounts. A successful login at the identity provider is not permission.
 - The edge's configured external URL equals the URL clients use, or OAuth discovery breaks.
 - Backends share a private network and publish no host ports. A backend bound to loopback inside its container is unreachable from the edge.
+- The proxy must not buffer responses on the MCP path. Traefik buffering held back subscription acknowledgements and pings, and the client dropped the stream after 25–30 s (2026-11-09).
 - Edge, tunnel and client timeouts all exceed the slowest synchronous tool.
 
 An aggregating gateway merges servers behind one endpoint. It does not reduce the tool surface:

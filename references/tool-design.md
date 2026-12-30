@@ -42,7 +42,7 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 
 - Declare `outputSchema` for data an agent will extract from. Plain text suits narratives and confirmations.
 - * `[spec]` With `outputSchema`, every successful call returns conforming `structuredContent`. Any JSON value is allowed, not only an object. The spec draft exempts `isError` results explicitly.
-- **Text copy is a deliberate choice.** `[spec]` SHOULD: repeat the serialized JSON in a text block. `[ours]` Omit it or send a short preview to save tokens, only after confirming that every target client passes `structuredContent` to the model. Record the deviation.
+- **Text copy is a deliberate choice.** `[spec]` SHOULD: repeat the serialized JSON in a text block. `[ours]` Omit it or send a short preview to save tokens, only after confirming that every target client passes `structuredContent` to the model. Record the deviation. Never put a fact only in the text: [some clients](clients.md) hide it from the model.
 - **Measure the actual response.** Compact JSON; for long uniform series, column names once and then rows. Keep units, values and missing-data reasons, and confirm agents still extract the facts.
 - * **Bound every list.** Hard cap, "N more" and an opaque cursor. A cursor from another query is an explicit error, never silently wrong data.
 - Large or already addressable payloads: return a `resource_link` instead of inlining, if every target client can follow it.
@@ -63,7 +63,7 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 
 ## Long operations
 
-Choose by p95 duration, not the best case. `[ours]`
+Choose by p95 duration, not the best case. `[ours]` The 20 s limit leaves a margin under the shortest documented client default, 60 s.
 
 | p95 | Pattern |
 |---|---|
