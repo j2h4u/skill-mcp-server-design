@@ -46,8 +46,8 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 - `[ours]` **`structuredContent` only, `content: []`.** Agents work better with structure, and a text copy is paid for twice. This deviates from a `[spec]` SHOULD (repeat the JSON in a text block), so record it. Add text only for a target client that a probe shows to hide `structuredContent` from the model. Never put a fact only in the text beside it: [some clients](clients.md) drop that text.
 - **Measure the actual response.** Compact JSON; for long uniform series, column names once and then rows. Keep units, values and missing-data reasons, and confirm agents still extract the facts.
 - * **Bound every list.** Hard cap, "N more" and an opaque cursor. A cursor from another query is an explicit error, never silently wrong data.
-- Large or already addressable payloads: return a `resource_link` instead of inlining, if every target client can follow it.
-- "Nothing found" and "search failed" are different results.
+- **Files and images.** Judging the picture itself → image content, downscaled. Needing its facts → extracted text or fields. Large or addressable → `resource_link`. Client cannot follow links → short-lived signed URL, which is a secret while it lives. State type and size before the agent commits to a download, and cap both.
+- * **Say what the data is worth.** None, unknown, not loaded, stale and failed are different results. Give the age and source of cached data. A partial answer names what is missing where the agent will read it, never only in a log.
 
 ## Errors
 
