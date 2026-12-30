@@ -29,7 +29,7 @@ Two MCP-specific facts drive the rest. Tool results may contain instructions for
 - `[spec]` Client registration: pre-registered or Client ID Metadata Documents. Dynamic registration is deprecated; `[client]` keep it only for a target client that still needs it.
 - The authorization server returns `iss` (RFC 9207); a proxy that is itself an OAuth client checks it.
 - OAuth is for HTTP. A stdio server takes credentials from its environment.
-- One token per principal: revocable and auditable. Request the narrowest upstream scopes. Match redirect URIs exactly.
+- One token per principal: revocable and auditable. Request the narrowest upstream scopes. Match redirect URIs exactly, except the port of a loopback redirect (RFC 8252).
 - Sessions exist only in older revisions. If you must support them: IDs from a CSPRNG with at least 128 bits, bound to the principal.
 
 ## Input requests
@@ -47,7 +47,7 @@ Two MCP-specific facts drive the rest. Tool results may contain instructions for
 
 ## Leaks
 
-- * Secrets stay out of URLs, logs, results, errors, tracebacks and feedback. Results live on in transcripts. Strip query strings from reported URLs.
+- * Secrets stay out of URLs, logs, results, errors, tracebacks and feedback. Results live on in transcripts. Strip query strings from reported URLs. One exception: a [signed download link](tool-design.md#results) for a single object that expires in minutes; never log it.
 
 ## Supply chain
 

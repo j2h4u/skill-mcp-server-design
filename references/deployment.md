@@ -27,6 +27,7 @@ Who starts the server?
 Edge: TLS, OAuth, protected-resource metadata per path. Backend: domain tools, domain credentials, input validation. Outer OAuth does not make arguments trustworthy.
 
 - * A token issued for one server's resource opens only that server.
+- * The edge-to-backend token names the edge, not the user. A backend with per-user data also needs the user's identity from the edge in a form it can verify; the edge drops identity headers sent by the client.
 
 - * Ingress points only at the edge. Verify that an unauthenticated request gets 401, an authorized one reaches the backend, and no backend, catalog or health port is public.
 - * The edge allow-lists accounts. A successful login at the identity provider is not permission.

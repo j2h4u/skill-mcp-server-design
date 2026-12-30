@@ -103,7 +103,7 @@ Clients support current standards in fragments, and their docs lag. When a desig
    - Tasks: `get_export` finishes after 10 s. A refusal means the client did not declare Tasks *on that call*; look for `tasks/get` in the log.
    - Events: ask to subscribe to `probe.tick`. It sends three events by push or poll. An `events/subscribe` request in the log means the client wants a webhook, which the probe refuses.
    - Check first whether the feature needs a flag, plan or mode. Its absence without that check proves nothing.
-6. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. The random path is the only guard and the server holds nothing private, so forward that port alone and close the tunnel afterwards. Get the user's approval first.
+6. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. This is a deliberate exception to the [token rule](deployment.md#transport) for a disposable server: the random path is the only guard and nothing behind it is private, so forward that port alone and close the tunnel afterwards. Get the user's approval first.
 7. **Record** the date, client version, run mode and basis here.
 
 Not covered: URL-mode elicitation, input requests inside a task, webhook events, server-initiated elicitation of older revisions, OAuth.

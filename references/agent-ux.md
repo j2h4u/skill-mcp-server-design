@@ -26,7 +26,7 @@ For repeatable measurement across versions use [agent evaluation](verification.m
 - **Agent side:** one additive write tool. Confirmation only: no ID, no status, no read-back.
 - **Description triggers:** wrong or unexpected output, unclear error, missing capability, behavior that contradicts the docs.
 - **Instruction, verbatim:** "Use `submit_feedback` immediately when a tool response is wrong, surprising, or missing a useful capability — don't wait until end of session." Never mention the tool when it is not deployed.
-- **Fields:** required `message`; optional `severity` (`bug`, `suggestion`, `question`), `context`, `task` (user's request, verbatim), `missing_capability`, `confusing_tool`, `workaround_used`, `model`, `harness`. Cap every length. `missing_capability` and `workaround_used` carry the most design signal.
+- **Fields:** required `message`; optional `severity` (`bug`, `suggestion`, `question`), `context`, `task` (user's request, verbatim but without secrets), `missing_capability`, `confusing_tool`, `workaround_used`, `model`, `harness`. Cap every length. `missing_capability` and `workaround_used` carry the most design signal.
 - **Operator side:** CLI only. `feedback list` shows open and in-progress first; `feedback status <id> <open|in_progress|done|dismissed> --reason`; `feedback delete <id>`.
 - **Storage** separate from application data. With a daemon, the daemon is the only writer from the agent side.
 - `openWorldHint: false` only for a local queue.
