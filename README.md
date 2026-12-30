@@ -1,8 +1,8 @@
 # MCP Server Design
 
-Guidance for designing and auditing MCP servers that work well when driven by
-agents. It focuses on the agent-facing surface: tools around user intent,
-transport and authentication boundaries, client behavior, feedback, and audits.
+An agent skill for designing and auditing MCP servers that work well when driven
+by agents. It covers tools built around user intent, transport and authentication
+boundaries, client behavior and feedback.
 
 ## What it does
 
@@ -51,10 +51,6 @@ Ask an agent to design or audit an MCP server, or invoke the skill explicitly:
 ```text
 $mcp-server-design Review this server's tools for agent usability and safety.
 ```
-
-The skill was originally developed inside
-[oh-my-claude-plugins](https://github.com/j2h4u/oh-my-claude-plugins) and is
-now maintained separately.
 
 ## License
 
