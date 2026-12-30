@@ -8,19 +8,25 @@ Who starts the server?
 |---|---|---|
 | The client launches a subprocess | stdio | Process boundary |
 | Private network, one user | Streamable HTTP | A token, even on a private network |
-| Several servers behind a shared edge | Streamable HTTP on a private network | OAuth at the edge, plus a token from the edge to each backend |
+| Several servers, remote clients | Streamable HTTP on a private network, one public path per server behind a [shared edge](#shared-edge) | OAuth at the edge, each token bound to one server's resource, plus a token from the edge to each backend |
 | Remote or external users | Streamable HTTP over TLS | OAuth 2.1 per principal, narrow scopes, audience-bound tokens (RFC 8707) |
 
 - * `[spec]` stdio: `stdout` is JSON-RPC only. Probe: `srv </dev/null >out 2>/dev/null & p=$!; sleep 1; kill $p; wc -c <out` prints 0.
 - * `[ours]` **No token → loopback or Unix socket only.** On any other address a server without a token refuses to start and says how to fix it. No opt-out: a Docker network and a position behind the edge do not count as authorization.
+  - Compare tokens in constant time; answer 401 without a valid one.
+  - Socket mode `0600` in a `0700` directory.
 - * TLS wherever traffic leaves the host.
-- * `[spec]` Reject an invalid `Origin` with 403. `[ours]` Validate `Host` too: it is the main DNS rebinding defense, and the transport spec does not mention it.
+- * `[spec]` Reject an invalid `Origin` with 403, token or not. `[ours]` Validate `Host` too, above all on loopback without a token: it is the main DNS rebinding defense, and the transport spec does not mention it.
   - **SDK trap** (observed by 2026-05): FastMCP protected only a loopback bind; `0.0.0.0` disabled the check, and changing `host` after construction left the old allow-list ([graphiti#1205](https://github.com/getzep/graphiti/issues/1205)). Check your SDK version.
   - Probe the deployed address with a foreign `Origin`, then a foreign `Host`. Both must return 403.
 
-## Shared edge and gateway
+## Shared edge
 
-Edge: TLS, OAuth, protected-resource metadata. Backend: domain tools, domain credentials, input validation. Outer OAuth does not make arguments trustworthy.
+`[ours]` Default for several servers: one login and one TLS entry, but **a separate path and MCP endpoint per server**. We moved to an aggregating gateway for the single login, then back: it dropped `server.instructions`, and the edge gives the same login without merging anything.
+
+Edge: TLS, OAuth, protected-resource metadata per path. Backend: domain tools, domain credentials, input validation. Outer OAuth does not make arguments trustworthy.
+
+- * A token issued for one server's resource opens only that server.
 
 - * Ingress points only at the edge. Verify that an unauthenticated request gets 401, an authorized one reaches the backend, and no backend, catalog or health port is public.
 - * The edge allow-lists accounts. A successful login at the identity provider is not permission.
@@ -28,13 +34,15 @@ Edge: TLS, OAuth, protected-resource metadata. Backend: domain tools, domain cre
 - Backends share a private network and publish no host ports. A backend bound to loopback inside its container is unreachable from the edge.
 - The proxy must not buffer responses on the MCP path. Traefik buffering held back subscription acknowledgements and pings, and the client dropped the stream after 25–30 s (2026-11-09).
 - Edge, tunnel and client timeouts all exceed the slowest synchronous tool.
+- Hold requests while a backend restarts (ours: up to 45 s). [Some clients](clients.md#claude-connector-claudeai) give up on a 502 within seconds.
 
-An aggregating gateway merges servers behind one endpoint. It does not reduce the tool surface:
+## Aggregating gateway
+
+Merges servers behind one endpoint. Choose it only when a client can hold a single connection. It does not reduce the tool surface:
 
 - It must preserve `title`, annotations, `outputSchema` and `structuredContent`; compare `tools/list` before and after it. Expect it to drop `server.instructions`.
 - Curate by audience or workflow. The tool-count signal applies to the merged list, and prefixes do not excuse it: split endpoints first. Generic names such as `search` collide.
 - * Access to the Docker socket makes the gateway root on the host. Avoid it, and never give it to backends.
-- Expose servers separately when their OAuth flow, user groups, latency or tool count differ.
 
 ## Daemon and on-demand server
 
