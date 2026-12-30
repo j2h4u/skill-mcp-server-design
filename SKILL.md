@@ -13,11 +13,11 @@ description: >-
 
 # MCP Server Design
 
-An MCP server is a UI for agents, not an API wrapper. User goal → tool surface → contract → proof with a real client. For SDK setup and scaffolding use [`mcp-builder`](https://github.com/anthropics/skills/tree/main/skills/mcp-builder).
+An MCP server is a UI for agents, a Backend for Frontend (BFF, Sam Newman) whose frontend is a model. It is not an API wrapper. User goal → tool surface → contract → proof with a real client. For SDK setup and scaffolding use [`mcp-builder`](https://github.com/anthropics/skills/tree/main/skills/mcp-builder).
 
 ## Reading the rules
 
-- `*`: failure is HIGH by default when the rule applies.
+- `*`: failure is HIGH when the rule applies, whatever its other tags. Lower it only with a stated reason.
 - `[spec]`: MCP 2026-07-28 requirement. The specification wins over this skill.
 - `[ours]`: opinion from a few production servers. A default to challenge, never a protocol requirement.
 - `[client]`: dated observation. Recheck in [clients.md](references/clients.md) before relying on it.
@@ -55,8 +55,8 @@ Deliver: tool inventory with the user goal behind each tool, schemas, error and 
 ## Audit
 
 1. **Inventory what the server emits.** Use a real client's `tools/list`, instructions and actual results. Source code alone hides SDK rewriting. State what could not be run.
-2. **Walk every rule** in the reference files. Mark each section pass, fail or not applicable, with the reason. Usage-data rules need at least 30 days of production calls; without them mark only those rules not applicable. A missing usage log is itself a finding.
-3. **Prove each finding.** Give file:line or captured output, a concrete failing scenario and the smallest fix. Name the basis: spec section, dated client fact or `[ours]`. An `[ours]` mismatch is a finding only when it causes harm here.
+2. **Walk every rule** in the reference files. Mark each section pass, fail or not applicable, with the reason. Usage-data rules need at least 30 days of production calls; without them mark only those rules not applicable. A missing usage log is itself a finding: HIGH in production, LOW before real traffic.
+3. **Prove each finding.** Give file:line or captured output, a concrete failing scenario and the smallest fix. Name the basis: spec section, dated client fact or `[ours]`. An `[ours]` mismatch without `*` is a finding only when it causes harm here.
 4. **Report** HIGH, MEDIUM and LOW findings, section coverage, unverified claims and what was not inspected. No findings in a section is a valid result; an unreported section is not.
 
 An audit or design alone does not authorize changes to the server.

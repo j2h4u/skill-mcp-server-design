@@ -16,12 +16,14 @@ Basis: [documentation](https://code.claude.com/docs/en/mcp), read 2026-12-30. No
 - **Tasks:** v2.1.304 or later on 2026-07-28; depends on session type, so follow the declaration in each request.
 - **Notifications:** reopens the listening stream. Interactive sessions refresh tools, prompts and resources; `-p` and the Agent SDK refresh only tools.
 - **Resources** by `@server:uri` mention or a resource-reading tool. **Prompts** as slash commands. **Elicitation** in interactive sessions; form and URL modes are declared.
+- **`title`:** not shown in tool calls as of v2.1.148 (2026-05-22).
 - **Events:** experimental, not for claude.ai connectors.
 
 ## Claude Desktop
 
 Basis: raw protocol log and probes with mcp-server-ozon, 2026-04-28, before MCP 2026-07-28. Overdue for a recheck.
 
+- Shows a tool's `title` in its "Claude is using…" line.
 - Tools, resources and prompts worked; `tools/list` was requested on every connection.
 - `elicitation`, `sampling`, `roots`, `completions` were not declared.
 - Log notifications never reached the model. No `progressToken` was sent, so progress had no recipient.

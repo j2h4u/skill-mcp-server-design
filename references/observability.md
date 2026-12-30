@@ -4,7 +4,7 @@ The log answers three questions: which tools are dead, which are hot, which conf
 
 ## Record
 
-- * `[ours]` Per call: `ts`, `tool_name`, `status`, `duration_ms`. Before real traffic, a missing log is debt, not a failure.
+- * `[ours]` Per call: `ts`, `tool_name`, `status` (`ok` or `error`, mirrors `isError`), `duration_ms`. Before real traffic, a missing log is LOW.
 - Useful additions: `caller_id` (principal), `error_class`, `args_shape` (names of supplied arguments), `result_size`.
 - * Never raw arguments, response bodies or error text that echoes them. To correlate, use a salted hash.
 - Instrument once at dispatch, in `finally`. A failed log write never fails the call.
@@ -17,9 +17,9 @@ The log answers three questions: which tools are dead, which are hot, which conf
 
 | Signal | Action |
 |---|---|
-| Near-zero calls in 30 days, compared with the declared tool list | Rewrite the description, remeasure, then delete. Rare critical tools such as rollback are exempt. |
+| Zero calls, or under 1% of the median tool, over 30 days and at least hundreds of calls in total; compare with the declared tool list | Rewrite the description, remeasure, then delete. Rare critical tools such as rollback are exempt. |
 | Top three tools carry most calls | Improve their descriptions, defaults and errors first |
-| Errors above 10% with more than 20 errors; at low volume, the count alone | Read the dominant `error_class`; fix the schema or the `Action:` hint. This is usually an agent UX bug. |
+| Errors above 10% for 30 minutes with more than 20 errors; under 20 calls in that window, judge by the count alone | Read the dominant `error_class`; fix the schema or the `Action:` hint. This is usually an agent UX bug. |
 | High p95 | Return a handle or paginate. Agents abandon slow tools, which then look dead. |
 | Similar tools, same callers | Merge |
 | Feedback and errors name the same tool | Fix first |

@@ -16,13 +16,13 @@
 - Domain nouns, never `get_data` or `run_query`. Prefix the service when several servers meet: `asana_search`.
 - `[client]` Avoid client meta-operations: Claude Desktop intercepted `get_me`; `get_my_account` worked.
 - `[ours]` Top-level `title` on every tool: 1–3 words of product language in sentence case, not a reformatted name. Skip when no target client shows it.
-- * **Description is a prompt.** When to call, including proactive triggers; what it does; when not to use it. State parameter meaning, result fields, units, truncation and the default side effect.
+- * **Description is a prompt.** When to call, including proactive triggers; what it does; when not to use it; which tool must run first. State parameter meaning, result fields, units, truncation and the default side effect.
 - **What moves selection:** assertive triggers ("use proactively whenever…"), a service prefix, descriptions distant from each other. Labels like `[primary]` do not. Basis: Faghih et al. 2025, [arXiv:2505.18135](https://arxiv.org/abs/2505.18135).
-- `[ours]` Aim for 80–200 tokens. Overflow means two jobs in one tool, unclear parameters, or reference material that belongs elsewhere.
+- `[ours]` Aim for 80–200 tokens. Overflow means two jobs in one tool, unclear parameters, or reference material (catalogs, query syntax, limits) that belongs in a resource or a separate tool, whichever every target client can read.
 
 ## Annotations
 
-Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` explicitly.
+Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` explicitly and truthfully. Never understate a write to skip a client's confirmation.
 
 - Defaults are worst-case. An additive write without `destructiveHint: false` is announced as destructive.
 - `idempotentHint` means a repeated call has no *additional effect*, not that it returns the same result. It and `destructiveHint` apply only to tools that write.
@@ -34,8 +34,9 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 - `[ours]` At most one level of typed nesting. For three fields or fewer prefer flat names: `filter_from`, `filter_status`.
 - Closed sets are enums. Optional means useful behavior when omitted, not a nullable required field.
 - IDs, dates, limits and ambiguous strings carry a description, pattern or example.
+- Optional input that needs clarifying: elicit it when the client declares elicitation, instead of listing every condition in the description. The tool must also work without it.
 - Trim strings and reject blank ones; `min_length=1` accepts `"   "`.
-- **Inspect the emitted schema, not the source.** SDKs rewrite schemas and have dropped `additionalProperties: false`. `[client]` Claude Desktop rejected inputs shaped `anyOf: [T, null]`: emit plain `T` without `default: null`. Nullable *output* fields caused no known rejection, but were barely tested.
+- **Inspect the emitted schema, not the source.** SDKs rewrite schemas. FastMCP dropped `additionalProperties: false` from input and output schemas until v2.14.6. `[client]` Claude Desktop rejected inputs shaped `anyOf: [T, null]`: emit plain `T` without `default: null`. FastMCP does this for inputs since v2.13.0; the TypeScript SDK did not (noted 2026-05-24). Nullable *output* fields caused no known rejection, but were barely tested.
 
 ## Results
 
@@ -44,6 +45,7 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 - **Text copy is a deliberate choice.** `[spec]` SHOULD: repeat the serialized JSON in a text block. `[ours]` Omit it or send a short preview to save tokens, only after confirming that every target client passes `structuredContent` to the model. Record the deviation.
 - **Measure the actual response.** Compact JSON; for long uniform series, column names once and then rows. Keep units, values and missing-data reasons, and confirm agents still extract the facts.
 - * **Bound every list.** Hard cap, "N more" and an opaque cursor. A cursor from another query is an explicit error, never silently wrong data.
+- Large or already addressable payloads: return a `resource_link` instead of inlining, if every target client can follow it.
 - "Nothing found" and "search failed" are different results.
 
 ## Errors
@@ -77,4 +79,4 @@ Choose by p95 duration, not the best case. `[ours]`
 
 - Declare `listChanged` only if the server will really send it. Send it on listening streams that asked for it.
 - Never depend on delivery. A tool a workflow needs is registered from the start.
-- * For published servers, any change to name, schema, annotation or description is a surface change: version it, put it in the changelog, never make it silent. Clients treat silent changes as a rug pull.
+- * For published servers, any change to name, schema, annotation or description is a surface change: at least a minor version, never a patch, and a major one for renames and removals; put it in the changelog; never make it silent. Clients treat silent changes as a rug pull.
