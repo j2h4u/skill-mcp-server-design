@@ -8,7 +8,7 @@
 - * `[ours]` **More than 10 primary tools is a signal, not a cap.** Justify the 11th in one sentence; if two justifications collapse into one, merge. Reasonable exceptions: prefixed domains with at most 10 each, sets limited by authorization, or measured selection accuracy. Basis: GitHub Copilot went from 40 to 13 tools with +2–5 pp success ([Nov 2025](https://github.blog/ai-and-ml/github-copilot/how-were-making-github-copilot-smarter-with-fewer-tools/)).
 - **Secondary tools** (diagnostics, a polling tool, `submit_feedback`) do not count toward the 10, but still appear in `tools/list` and cost context.
 - **Split** when modes differ in trigger, in read vs write, or in result shape. **Merge** when a parameter only filters the same operation.
-- **Primitive.** Model decides when → tool. User invokes by name → prompt. Read-only, URI-addressable context chosen by the application or user → resource. Keep a tool path unless every target client lets the model read resources.
+- **Primitive.** Acts, computes, or needs arguments → tool. Read-only state with a stable address → [resource](#resources-and-prompts). A workflow the user starts by name → prompt.
 
 ## Names and descriptions
 
@@ -61,6 +61,17 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 - The implementation enforces safety. The description only announces it.
 - A lost response leads to a repeated call: make writes idempotent or detect duplicates.
 
+## Resources and prompts
+
+- **A resource beats a tool** when the content has a stable URI, is read whole, and benefits from caching, change notifications or being attached by the user: account state, a guide, a catalog. Some models read resources unaided once instructions name the URI, so "the model decides" is not by itself a reason for a tool.
+- * `[client]` **Never the only path.** If any target client hides resources from the model, a tool returns the same data. The same goes for prompts: keep the workflow doable from descriptions and instructions.
+- Name important URIs in instructions. `[client]` Do not count on the model seeing resource templates.
+- * `[spec]` Validate every URI; block traversal in file-backed ones. Check access on read, not only in the list.
+- * `[spec]` Missing resource → error `-32602`, never empty `contents`.
+- * `[spec]` `cacheScope: "public"` lets a client reuse the result under another token. Anything that depends on the caller is `private`, on every page of the list.
+- `ttlMs` states how long stale data is acceptable; `0` when unsure.
+- Completions leak: suggest only values this caller may see. At most 100 per response.
+
 ## Long operations
 
 Choose by p95 duration, not the best case. `[ours]` The 20 s limit is about people and agents waiting, not a client cutoff: known defaults are [240 s or more](clients.md).
@@ -77,6 +88,7 @@ Choose by p95 duration, not the best case. `[ours]` The 20 s limit is about peop
 
 ## Changing the tool list
 
+- Return tools in a stable order: clients cache prompts by it.
 - Declare `listChanged` only if the server will really send it. Send it on listening streams that asked for it.
 - Never depend on delivery. A tool a workflow needs is registered from the start.
 - * For published servers, any change to name, schema, annotation or description is a surface change: at least a minor version, never a patch, and a major one for renames and removals; put it in the changelog; never make it silent. Clients treat silent changes as a rug pull.
