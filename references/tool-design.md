@@ -42,7 +42,7 @@ Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` expl
 
 - Declare `outputSchema` for data an agent will extract from. Plain text suits narratives and confirmations.
 - * `[spec]` With `outputSchema`, every successful call returns conforming `structuredContent`. Any JSON value is allowed, not only an object. The spec draft exempts `isError` results explicitly.
-- **Text copy is a deliberate choice.** `[spec]` SHOULD: repeat the serialized JSON in a text block. `[ours]` Omit it or send a short preview to save tokens, only after confirming that every target client passes `structuredContent` to the model. Record the deviation. Never put a fact only in the text: [some clients](clients.md) hide it from the model.
+- `[ours]` **`structuredContent` only, `content: []`.** Agents work better with structure, and a text copy is paid for twice. This deviates from a `[spec]` SHOULD (repeat the JSON in a text block), so record it. Add text only for a target client that a probe shows to hide `structuredContent` from the model. Never put a fact only in the text beside it: [some clients](clients.md) drop that text.
 - **Measure the actual response.** Compact JSON; for long uniform series, column names once and then rows. Keep units, values and missing-data reasons, and confirm agents still extract the facts.
 - * **Bound every list.** Hard cap, "N more" and an opaque cursor. A cursor from another query is an explicit error, never silently wrong data.
 - Large or already addressable payloads: return a `resource_link` instead of inlining, if every target client can follow it.
