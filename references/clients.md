@@ -30,6 +30,7 @@ Basis: Ozon MCP server log and live chats, 2026-12-29 to 2026-12-30; [Claude doc
 
 - **Resources:** the model did not look for them until `server.instructions` named the URIs; then it read four directly, without `resources/list`. Resource templates were not shown to it. No resource subscriptions (docs).
 - **Tool changes:** a new chat sees new descriptions, an old chat keeps the old ones. It subscribes when `listChanged` is declared and resubscribes after a break, yet re-read the list on reconnect, not on notification.
+- **Tool loading:** tools may be deferred; the model then loads definitions with ToolSearch (2026-12-29).
 - **Protocol:** some connections start with `initialize`, so a server that speaks only 2026-07-28 cannot answer them (docs).
 - **Restart:** three attempts within 13 s, then it gave up on a 502. Have the edge hold requests during a deploy.
 - **Limits** (docs, also Claude Desktop): 240 s per call, about 150,000 characters per result.
@@ -41,7 +42,7 @@ Basis: probe of v2.1.358 in `-p` mode, 2026-12-30, marked (probe); otherwise [do
 - **Protocol:** 2026-07-28 since v2.1.323; `initialize` when the server lacks `server/discover` (probe).
 - **Text next to `structuredContent` never reaches the model** (probe). Put every fact in `structuredContent`.
 - **Resources:** reads a URI named in instructions and follows a `resource_link` (probe). Users can also mention `@server:uri`.
-- **Tool loading:** with tool search only names and instructions load at start. `_meta["anthropic/alwaysLoad"]` on a tool opts out.
+- **Tool loading:** with tool search only names and instructions load at start. `_meta["anthropic/alwaysLoad"]` on a tool loads its full definition at start.
 - **Truncation:** instructions (probe) and descriptions loaded upfront at 4,096 characters; descriptions found through search at 16,384.
 - **Results:** text over 50,000 characters goes to a file. A tool raises this with `_meta["anthropic/maxResultSizeChars"]`, up to 500,000. The user controls `MAX_MCP_OUTPUT_TOKENS`.
 - **Timeouts belong to the client.** Per call about 28 h by default (`MCP_TOOL_TIMEOUT` or per-server `timeout`). Idle without progress: 30 min on stdio, 5 min on HTTP. Calls over 2 min move to the background in the main conversation.
@@ -103,7 +104,7 @@ Clients support current standards in fragments, and their docs lag. When a desig
    - Tasks: `get_export` finishes after 10 s. A refusal means the client did not declare Tasks *on that call*; look for `tasks/get` in the log.
    - Events: ask to subscribe to `probe.tick`. It sends three events by push or poll. An `events/subscribe` request in the log means the client wants a webhook, which the probe refuses.
    - Check first whether the feature needs a flag, plan or mode. Its absence without that check proves nothing.
-6. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. This is a deliberate exception to the [token rule](deployment.md#transport) for a disposable server: the random path is the only guard and nothing behind it is private, so forward that port alone and close the tunnel afterwards. Get the user's approval first.
+6. **Cloud clients** need a public address: `--http PORT --public-host NAME` behind a TLS tunnel. The probe itself listens only on loopback; the tunnel publishes it with no real authorization, just a random path. Get the user's approval first, forward that port alone, and close the tunnel right after. Do not copy this setup for a server that holds anything.
 7. **Record** the date, client version, run mode and basis here.
 
 Not covered: URL-mode elicitation, input requests inside a task, webhook events, server-initiated elicitation of older revisions, OAuth.

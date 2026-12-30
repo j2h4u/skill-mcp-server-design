@@ -4,7 +4,7 @@
 
 - * **Outcome, not endpoint.** Each tool completes a user goal. Orchestration, filtering and normalization live inside it. `track_latest_order(email)` replaces `get_user` → `list_orders` → `get_status`. A 1:1 endpoint map is the main smell.
 - **One server, one job**, stated in one sentence.
-- **Expose the 20%** of the API that serves most real requests.
+- `[ours]` **Expose the 20%** of the API that serves most real requests.
 - * `[ours]` **More than 10 primary tools is a signal, not a cap.** Justify the 11th in one sentence; if two justifications collapse into one, merge. Reasonable exceptions: prefixed domains within one server with at most 10 each (not servers merged by a gateway), sets limited by authorization, or measured selection accuracy. Basis: GitHub Copilot went from 40 to 13 tools with +2–5 pp success ([Nov 2025](https://github.blog/ai-and-ml/github-copilot/how-were-making-github-copilot-smarter-with-fewer-tools/)).
 - **Deferred loading changes the cost, not the confusion.** Clients with tool search load definitions on demand, so findability matters more than count: a distinct name, the user's own words at the start of the description, no near-duplicates. Anthropic suggests it from 10 tools or 10K tokens of definitions; MCP guidance, from 1–5% of the context window ([Anthropic](https://www.anthropic.com/engineering/advanced-tool-use), [MCP](https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices), read 2026-12-30). Relax the 10-tool signal only if every target client [defers loading](clients.md).
 - **Secondary tools** (diagnostics, a polling tool, `submit_feedback`) do not count toward the 10, but still appear in `tools/list` and cost context.
@@ -26,28 +26,30 @@
 Set `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` explicitly and truthfully. Never understate a write to skip a client's confirmation.
 
 - Defaults are worst-case. An additive write without `destructiveHint: false` is announced as destructive.
+- `openWorldHint` is about what the call reaches, not where the data came from: `false` when it touches only the server's own storage, even a mirror of external data.
 - `idempotentHint` means a repeated call has no *additional effect*, not that it returns the same result. It and `destructiveHint` apply only to tools that write.
 - * Hints are not access control. Enforce on the server.
 
 ## Inputs
 
 - * No untyped `dict` or `object` without `properties`: the model invents keys.
+- * **Reject unknown arguments with an error.** Otherwise a misnamed `from` is ignored and the agent trusts data for the wrong dates. Official Python `mcp` 2.4.1 drops them silently and publishes no `additionalProperties: false` (run 2026-12-30).
 - `[ours]` At most one level of typed nesting. For three fields or fewer prefer flat names: `filter_from`, `filter_status`.
 - Closed sets are enums. Optional means useful behavior when omitted, not a nullable required field.
 - IDs, dates, limits and ambiguous strings carry a description, pattern or example.
 - Optional input that needs clarifying: elicit it when the client declares elicitation, instead of listing every condition in the description. The tool must also work without it.
 - Trim strings and reject blank ones; `min_length=1` accepts `"   "`.
-- **Inspect the emitted schema, not the source.** SDKs rewrite schemas. FastMCP dropped `additionalProperties: false` from input and output schemas until v2.14.6. `[client]` Claude Desktop rejected inputs shaped `anyOf: [T, null]`: emit plain `T` without `default: null`. FastMCP does this for inputs since v2.13.0; the TypeScript SDK did not (noted 2026-05-24). Nullable *output* fields caused no known rejection, but were barely tested.
+- **Inspect the emitted schema, not the source.** SDKs rewrite schemas. FastMCP dropped `additionalProperties: false` from input and output schemas until v2.14.6. `[client]` Claude Desktop rejected inputs shaped `anyOf: [T, null]`: emit plain `T` without `default: null`. FastMCP does this for inputs since v2.13.0; the TypeScript SDK (noted 2026-05-24) and official Python `mcp` 2.4.1 (run 2026-12-30) do not. A finding only when Claude Desktop is a target. Nullable *output* fields caused no known rejection, but were barely tested.
 
 ## Results
 
 - Declare `outputSchema` for data an agent will extract from. Clients that call tools from code turn it into return types; without it the script guesses. Such scripts loop and run calls in parallel, so reads must stand up to that, with the same shape on every call. Plain text suits narratives and confirmations.
-- * `[spec]` With `outputSchema`, every successful call returns conforming `structuredContent`. Any JSON value is allowed, not only an object. The spec draft exempts `isError` results explicitly.
-- `[ours]` **`structuredContent` only, `content: []`.** Agents work better with structure, and a text copy is paid for twice. This deviates from a `[spec]` SHOULD (repeat the JSON in a text block), so record it. First confirm that every target client shows `structuredContent` to the model, from [client facts](clients.md) or a [probe](clients.md#probe); add text only for one that does not. `isError` results still explain themselves in text. Never put a fact only in the text beside it: [some clients](clients.md) drop that text.
+- * `[spec]` With `outputSchema`, every successful call returns conforming `structuredContent`. Any JSON value is allowed, not only an object. The draft exempts `isError` results explicitly (read 2026-12-30).
+- `[ours]` **`structuredContent` without a text copy of it.** `content` stays empty unless it carries images or `resource_link`. Agents work better with structure, and a text copy is paid for twice. This deviates from a `[spec]` SHOULD (repeat the JSON in a text block), so record it. First confirm that every target client shows `structuredContent` to the model, from [client facts](clients.md) or a [probe](clients.md#probe); add text only for one that does not. `isError` results still explain themselves in text. Never put a fact only in the text beside it: [some clients](clients.md) drop that text.
 - **Measure the actual response.** Compact JSON; for long uniform series, column names once and then rows. Keep units, values and missing-data reasons, and confirm agents still extract the facts.
-- * **Bound every list.** Hard cap, "N more" and an opaque cursor. A cursor from another query is an explicit error, never silently wrong data.
+- * **Bound every list.** Hard cap, "N more" and an opaque cursor. Cap the product of inputs, such as points × days, not each alone; the error says how to split the call. A cursor from another query is an explicit error, never silently wrong data.
 - **Files and images.** Judging the picture itself → image content, downscaled. Needing its facts → extracted text or fields. Large or addressable → `resource_link`. Client cannot follow links → short-lived signed URL, which is a secret while it lives. State type and size before the agent commits to a download, and cap both.
-- * **Say what the data is worth.** None, unknown, not loaded, stale and failed are different results. Give the age and source of cached data. A partial answer names what is missing where the agent will read it, never only in a log.
+- * **Say what the data is worth.** None, unknown, not loaded, stale and failed are different results. Give the age and source of cached data. A partial answer names what is missing where the agent will read it, never only in a log. It is not `isError` while the rest is usable.
 
 ## Errors
 
@@ -92,4 +94,4 @@ Choose by p95 duration, not the best case. `[ours]` The 20 s limit is about peop
 - Declare `listChanged` only if the server will really send it. Send it on listening streams that asked for it.
 - Never depend on delivery. A tool a workflow needs is registered from the start.
 - * Diff the [surface snapshot](verification.md#surface-snapshot) before every release and dependency update.
-- * For published servers, any change to name, schema, annotation or description is a surface change: at least a minor version, never a patch, and a major one for renames and removals; put it in the changelog; never make it silent. Clients treat silent changes as a rug pull.
+- * For published servers, any change to name, title, schema, annotation or description is a surface change: at least a minor version, never a patch, and a major one for renames and removals; put it in the changelog; never make it silent. A tool that changes after the user approved it looks like an attack (rug pull).

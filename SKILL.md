@@ -31,7 +31,7 @@ Your memory of MCP is probably older than [2026-07-28](https://modelcontextproto
 |---|---|
 | `initialize` handshake, `Mcp-Session-Id` | Removed. Every request carries version and client capabilities in `_meta`; servers MUST implement `server/discover`. Cross-call state is an explicit handle passed as a tool argument: bound to the principal, unguessable, checked on every call, with a stated lifetime. |
 | Lists vary per session | `*/list` MUST NOT vary per connection. Tools MAY vary by the authorization on the request. |
-| HTTP routing headers are optional | `MCP-Protocol-Version` and `Mcp-Method` on every POST, plus `Mcp-Name` for `tools/call`, `resources/read`, `prompts/get`. The server rejects headers that disagree with the body. Never map a secret with `x-mcp-header`. |
+| HTTP routing headers are optional | `MCP-Protocol-Version` and `Mcp-Method` on every POST, plus `Mcp-Name` for `tools/call`, `resources/read`, `prompts/get`. The server rejects headers that disagree with the body. A tool parameter marked `x-mcp-header` is also mirrored by clients into an `Mcp-Param-{Name}` header for routing, where proxies can log it: never mark a secret. |
 | HTTP GET stream, `resources/subscribe`, broadcast notifications | Only what a client requested on its [`subscriptions/listen`](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions) stream. |
 | `Last-Event-ID` resumption | Removed. A broken stream loses the request; a retry is a new call and repeats side effects, so [writes must tolerate it](references/tool-design.md#writes). |
 | A dropped HTTP connection is not a cancellation | It is: closing the response stream cancels the request. On stdio the client sends `notifications/cancelled`. |
@@ -59,8 +59,8 @@ Deliver: tool inventory with the user goal behind each tool, schemas, error and 
 
 ## Audit
 
-1. **Inventory what the server emits.** Use a real client's `tools/list`, instructions and actual results. Source code alone hides SDK rewriting. State what could not be run.
-2. **Walk every rule** in the reference files. Mark each section pass, fail or not applicable, with the reason. Usage-data rules need at least 30 days of production calls; without them mark only those rules not applicable. A missing usage log is itself a finding: HIGH in production, LOW before real traffic.
+1. **Inventory what the server emits.** Use a real client's `tools/list`, instructions and actual results; an SDK client running in the same process will do, but proves nothing about transport or proxies. Source code alone hides SDK rewriting. State what could not be run.
+2. **Walk every rule** in the reference files. Mark each section pass, fail or not applicable, with the reason. Usage-data rules need at least 30 days of production calls; without them mark only those rules not applicable. A missing usage log is itself a finding: HIGH in production, LOW before real traffic. In production a log that misses some calls or keeps under 30 days is MEDIUM: the review still works, with gaps.
 3. **Prove each finding.** Give file:line or captured output, a concrete failing scenario and the smallest fix. Name the basis: spec section, dated client fact or `[ours]`. An `[ours]` mismatch without `*` is a finding only when it causes harm here.
 4. **Report** HIGH, MEDIUM and LOW findings, section coverage, unverified claims and what was not inspected. No findings in a section is a valid result; an unreported section is not.
 

@@ -29,4 +29,4 @@ For repeatable measurement across versions use [agent evaluation](verification.m
 - **Fields:** required `message`; optional `severity` (`bug`, `suggestion`, `question`), `context`, `task` (user's request, verbatim but without secrets), `missing_capability`, `confusing_tool`, `workaround_used`, `model`, `harness`. Cap every length. `missing_capability` and `workaround_used` carry the most design signal.
 - **Operator side:** CLI only. `feedback list` shows open and in-progress first; `feedback status <id> <open|in_progress|done|dismissed> --reason`; `feedback delete <id>`.
 - **Storage** separate from application data. With a daemon, the daemon is the only writer from the agent side.
-- `openWorldHint: false` only for a local queue.
+- `openWorldHint: false` when the queue is the server's own; `true` when it posts to an external tracker.

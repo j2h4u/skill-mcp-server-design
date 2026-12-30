@@ -6,7 +6,7 @@ The log answers three questions: which tools are dead, which are hot, which conf
 
 - * `[ours]` Per call: `ts`, `tool_name`, `status` (`ok` or `error`, mirrors `isError`), `duration_ms`. Before real traffic, a missing log is LOW.
 - Useful additions: `caller_id` (principal), `error_class`, `args_shape` (names of supplied arguments), `result_size`.
-- * Never raw arguments, response bodies or error text that echoes them. To correlate, use a salted hash.
+- * Never raw arguments, response bodies or error text that echoes them. Check the SDK's own logger too: official Python `mcp` 2.4.1 logs a failed call with its error text at INFO (source, 2026-12-30). To correlate, use a salted hash.
 - Instrument once at dispatch, in `finally`. A failed log write never fails the call.
 - Trace context arrives in `_meta` as `traceparent`, not only in HTTP headers. Pass it upstream so one agent action is one trace.
 - **Storage:** JSONL when there is no database; a separate table when there is one; existing OpenTelemetry or Loki only if already operated. Bound retention, but keep at least the 30 days the dead-tool review needs.
