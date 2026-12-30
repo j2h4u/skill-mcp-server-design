@@ -29,11 +29,15 @@ Your memory of MCP is probably older than [2026-07-28](https://modelcontextproto
 
 | Remembered | Now |
 |---|---|
-| `initialize` handshake, `Mcp-Session-Id` | Removed. Every request carries version and client capabilities in `_meta`; servers MUST implement `server/discover`. Cross-call state is an explicit handle passed as a tool argument. |
+| `initialize` handshake, `Mcp-Session-Id` | Removed. Every request carries version and client capabilities in `_meta`; servers MUST implement `server/discover`. Cross-call state is an explicit handle passed as a tool argument: bound to the principal, unguessable, checked on every call, with a stated lifetime. |
 | Lists vary per session | `*/list` MUST NOT vary per connection. Tools MAY vary by the authorization on the request. |
 | HTTP routing headers are optional | `MCP-Protocol-Version` and `Mcp-Method` on every POST, plus `Mcp-Name` for `tools/call`, `resources/read`, `prompts/get`. The server rejects headers that disagree with the body. Never map a secret with `x-mcp-header`. |
 | HTTP GET stream, `resources/subscribe`, broadcast notifications | Only what a client requested on its [`subscriptions/listen`](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions) stream. |
-| `Last-Event-ID` resumption | Removed. A broken stream loses the request; a retry is a new call. |
+| `Last-Event-ID` resumption | Removed. A broken stream loses the request; a retry is a new call and repeats side effects, so [writes must tolerate it](references/tool-design.md#writes). |
+| A dropped HTTP connection is not a cancellation | It is: closing the response stream cancels the request. On stdio the client sends `notifications/cancelled`. |
+| Progress whenever useful | Only when the request carried a `progressToken`, on that request's stream, with a strictly rising value. |
+| Results are bare payloads | Every result has `resultType`. `server/discover`, all lists and `resources/read` also need `ttlMs` and `cacheScope`. |
+| `-32002` resource not found; `-32042` URL elicitation | `-32602`; removed. New: `-32020` headers disagree with the body, `-32021` client capability missing, `-32022` unsupported version (lists the supported ones). Unknown method: HTTP 404 with `-32601`. GET or DELETE: 405. |
 | Server-initiated elicitation | Multi Round-Trip Requests: return `input_required`, the client retries with answers. |
 | Sampling, Roots, MCP Logging | [Deprecated entirely](https://modelcontextprotocol.io/specification/2026-07-28/deprecated), not just their old flow. Call a model API directly; take paths as parameters; log to stderr or OpenTelemetry. |
 | Core Tasks (SEP-1686), `tasks/result`, `execution.taskSupport` | [Tasks extension](https://github.com/modelcontextprotocol/ext-tasks/blob/main/specification/2026-07-28/tasks.md) (SEP-2663): see [long operations](references/tool-design.md#long-operations). |
@@ -41,7 +45,7 @@ Your memory of MCP is probably older than [2026-07-28](https://modelcontextproto
 
 [Extensions](https://modelcontextprotocol.io/extensions/overview), stages as of 2026-12-30. Stable: Apps, OAuth client credentials, enterprise-managed authorization. Beta: Tasks (heading to core), Skills, Events, Server Cards. Events report upstream changes; Tasks track work the client started. Every extension needs a fallback for clients that do not declare it.
 
-Support older revisions only for clients you actually target.
+Support older revisions only for clients you actually target. A server without them names its supported versions in the error to `initialize`: an old client can show nothing else. A client or proxy that speaks both must [detect the era](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) by the error body, never by status code alone.
 
 ## Design
 

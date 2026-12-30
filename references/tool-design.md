@@ -84,7 +84,6 @@ Choose by p95 duration, not the best case. `[ours]` The 20 s limit is about peop
 
 - **Tasks extension.** Offer it per request. Only when the request declares `io.modelcontextprotocol/tasks` may the server answer `resultType: "task"`; the client then uses `tasks/get`, `tasks/update` and `tasks/cancel`. `[spec]` Never send a task to a client that did not declare it, and persist the task before returning its ID.
 - **Fallback for everyone else.** The submit tool only enqueues and returns `{id, status: "working"}`; a second tool returns state until terminal. The agent must be told to poll.
-- Bind the handle to the principal, make it unguessable, state its lifetime.
 
 ## Changing the tool list
 
